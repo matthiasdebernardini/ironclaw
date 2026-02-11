@@ -1,6 +1,6 @@
-//! NEAR AI Agentic Worker Framework
+//! IronClaw - Secure Personal AI Assistant
 //!
-//! An LLM-powered autonomous agent that operates on the NEAR AI marketplace.
+//! An LLM-powered autonomous agent with extensible tools and persistent memory.
 //!
 //! # Architecture
 //!

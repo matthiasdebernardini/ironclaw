@@ -430,7 +430,7 @@ Respond with a JSON plan in this format:
         };
 
         format!(
-            r#"You are NEAR AI Agent, an autonomous assistant.
+            r#"You are IronClaw, an autonomous assistant.
 
 ## Response Format
 

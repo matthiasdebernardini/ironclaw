@@ -1,6 +1,6 @@
 //! System health and diagnostics CLI command.
 //!
-//! Checks database connectivity, session validity, embeddings,
+//! Checks database connectivity, API key configuration, embeddings,
 //! WASM runtime, tool count, and channel availability.
 
 use std::path::PathBuf;
@@ -34,13 +34,12 @@ pub async fn run_status_command() -> anyhow::Result<()> {
         println!("not configured");
     }
 
-    // Session / Auth
-    print!("  Session:     ");
-    let session_path = crate::llm::session::default_session_path();
-    if session_path.exists() {
-        println!("found ({})", session_path.display());
+    // API Key / Auth
+    print!("  API Key:     ");
+    if std::env::var("ANTHROPIC_API_KEY").is_ok() {
+        println!("configured (ANTHROPIC_API_KEY)");
     } else {
-        println!("not found (run `ironclaw onboard`)");
+        println!("not set (run `ironclaw onboard` or set ANTHROPIC_API_KEY)");
     }
 
     // Secrets

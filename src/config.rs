@@ -172,87 +172,40 @@ impl DatabaseConfig {
     }
 }
 
-/// LLM provider configuration (NEAR AI only).
+/// LLM provider configuration (Anthropic).
 #[derive(Debug, Clone)]
 pub struct LlmConfig {
-    pub nearai: NearAiConfig,
+    pub anthropic: AnthropicConfig,
 }
 
-/// API mode for NEAR AI.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum NearAiApiMode {
-    /// Use the Responses API (chat-api proxy) - session-based auth
-    #[default]
-    Responses,
-    /// Use the Chat Completions API (cloud-api) - API key auth
-    ChatCompletions,
-}
-
-impl std::str::FromStr for NearAiApiMode {
-    type Err = String;
-
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        match s.to_lowercase().as_str() {
-            "responses" | "response" => Ok(Self::Responses),
-            "chat_completions" | "chatcompletions" | "chat" | "completions" => {
-                Ok(Self::ChatCompletions)
-            }
-            _ => Err(format!(
-                "invalid API mode '{}', expected 'responses' or 'chat_completions'",
-                s
-            )),
-        }
-    }
-}
-
-/// NEAR AI chat-api configuration.
+/// Anthropic API configuration.
 #[derive(Debug, Clone)]
-pub struct NearAiConfig {
-    /// Model to use (e.g., "claude-3-5-sonnet-20241022", "gpt-4o")
+pub struct AnthropicConfig {
+    /// Model to use (e.g., "claude-sonnet-4-20250514")
     pub model: String,
-    /// Base URL for the NEAR AI API (default: https://api.near.ai)
+    /// Base URL for the Anthropic API (default: https://api.anthropic.com)
     pub base_url: String,
-    /// Base URL for auth/refresh endpoints (default: https://private.near.ai)
-    pub auth_base_url: String,
-    /// Path to session file (default: ~/.ironclaw/session.json)
-    pub session_path: PathBuf,
-    /// API mode: "responses" (chat-api) or "chat_completions" (cloud-api)
-    pub api_mode: NearAiApiMode,
-    /// API key for cloud-api (required for chat_completions mode)
-    pub api_key: Option<SecretString>,
+    /// API key (required)
+    pub api_key: SecretString,
 }
 
 impl LlmConfig {
     fn resolve(settings: &Settings) -> Result<Self, ConfigError> {
-        let api_key = optional_env("NEARAI_API_KEY")?.map(SecretString::from);
-
-        let api_mode = if let Some(mode_str) = optional_env("NEARAI_API_MODE")? {
-            mode_str.parse().map_err(|e| ConfigError::InvalidValue {
-                key: "NEARAI_API_MODE".to_string(),
-                message: e,
-            })?
-        } else if api_key.is_some() {
-            NearAiApiMode::ChatCompletions
-        } else {
-            NearAiApiMode::Responses
-        };
+        let api_key = optional_env("ANTHROPIC_API_KEY")?
+            .map(SecretString::from)
+            .ok_or_else(|| ConfigError::MissingRequired {
+                key: "ANTHROPIC_API_KEY".to_string(),
+                hint: "Set ANTHROPIC_API_KEY environment variable or run 'ironclaw onboard'"
+                    .to_string(),
+            })?;
 
         Ok(Self {
-            nearai: NearAiConfig {
-                model: optional_env("NEARAI_MODEL")?
+            anthropic: AnthropicConfig {
+                model: optional_env("ANTHROPIC_MODEL")?
                     .or_else(|| settings.selected_model.clone())
-                    .unwrap_or_else(|| {
-                        "fireworks::accounts/fireworks/models/llama4-maverick-instruct-basic"
-                            .to_string()
-                    }),
-                base_url: optional_env("NEARAI_BASE_URL")?
-                    .unwrap_or_else(|| "https://cloud-api.near.ai".to_string()),
-                auth_base_url: optional_env("NEARAI_AUTH_URL")?
-                    .unwrap_or_else(|| "https://private.near.ai".to_string()),
-                session_path: optional_env("NEARAI_SESSION_PATH")?
-                    .map(PathBuf::from)
-                    .unwrap_or_else(default_session_path),
-                api_mode,
+                    .unwrap_or_else(|| "claude-sonnet-4-20250514".to_string()),
+                base_url: optional_env("ANTHROPIC_BASE_URL")?
+                    .unwrap_or_else(|| "https://api.anthropic.com".to_string()),
                 api_key,
             },
         })
@@ -264,7 +217,7 @@ impl LlmConfig {
 pub struct EmbeddingsConfig {
     /// Whether embeddings are enabled.
     pub enabled: bool,
-    /// Provider to use: "openai" or "nearai"
+    /// Provider to use: "openai"
     pub provider: String,
     /// OpenAI API key (for OpenAI provider).
     pub openai_api_key: Option<SecretString>,
@@ -314,14 +267,6 @@ impl EmbeddingsConfig {
     pub fn openai_api_key(&self) -> Option<&str> {
         self.openai_api_key.as_ref().map(|s| s.expose_secret())
     }
-}
-
-/// Get the default session file path (~/.ironclaw/session.json).
-fn default_session_path() -> PathBuf {
-    dirs::home_dir()
-        .unwrap_or_else(|| PathBuf::from("."))
-        .join(".ironclaw")
-        .join("session.json")
 }
 
 /// Channel configurations.
