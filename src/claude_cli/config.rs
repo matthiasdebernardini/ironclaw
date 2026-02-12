@@ -302,10 +302,7 @@ mod tests {
             ClaudeCodeConfig::new().allowed_tools(vec!["Bash".to_string(), "Read".to_string()]);
         let args = config.oneshot_args("test");
         // Each tool gets its own --allowedTools flag
-        let tool_flag_count = args
-            .iter()
-            .filter(|a| *a == "--allowedTools")
-            .count();
+        let tool_flag_count = args.iter().filter(|a| *a == "--allowedTools").count();
         assert_eq!(tool_flag_count, 2);
         assert!(args.contains(&"Bash".to_string()));
         assert!(args.contains(&"Read".to_string()));

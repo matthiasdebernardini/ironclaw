@@ -14,6 +14,18 @@ use std::path::PathBuf;
 use std::process::Command;
 
 fn main() {
+    // Generate Swift bridge bindings when ffi feature is enabled
+    #[cfg(feature = "ffi")]
+    {
+        let out_dir = std::path::PathBuf::from("./generated");
+        let bridges = vec!["src/clawkietalkie/ffi_impl.rs"];
+        for path in &bridges {
+            println!("cargo:rerun-if-changed={path}");
+        }
+        swift_bridge_build::parse_bridges(bridges)
+            .write_all_concatenated(out_dir, env!("CARGO_PKG_NAME"));
+    }
+
     let manifest_dir = env::var("CARGO_MANIFEST_DIR").unwrap();
     let root = PathBuf::from(&manifest_dir);
     let channel_dir = root.join("channels-src/telegram");

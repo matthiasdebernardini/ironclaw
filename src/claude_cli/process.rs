@@ -31,10 +31,7 @@ pub struct ClaudeProcess {
 
 impl ClaudeProcess {
     /// Spawn a Claude CLI process in oneshot mode (`-p "prompt"`).
-    pub fn spawn_oneshot(
-        config: &ClaudeCodeConfig,
-        prompt: &str,
-    ) -> Result<Self, ClaudeCliError> {
+    pub fn spawn_oneshot(config: &ClaudeCodeConfig, prompt: &str) -> Result<Self, ClaudeCliError> {
         let args = config.oneshot_args(prompt);
         Self::spawn_raw(config, args, false)
     }
@@ -147,7 +144,10 @@ impl ClaudeProcess {
     pub async fn write_stdin(&mut self, message: &serde_json::Value) -> Result<(), ClaudeCliError> {
         let stdin = self.stdin.as_mut().ok_or(ClaudeCliError::NotSidecarMode)?;
         let mut line = serde_json::to_string(message).map_err(|e| {
-            ClaudeCliError::StdinWriteFailed(std::io::Error::new(std::io::ErrorKind::InvalidData, e))
+            ClaudeCliError::StdinWriteFailed(std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                e,
+            ))
         })?;
         line.push('\n');
         stdin

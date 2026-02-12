@@ -97,6 +97,17 @@ rand = "0.8"
 # Multi-provider LLM support
 rig-core = "0.30"
 
+# P2P networking (clawkietalkie channel)
+iroh = "0.95"
+iroh-base = "0.95"
+
+# Type sharing for FFI code generation
+typeshare = "1.0"
+
+# Swift FFI bridge (optional, for companion iOS/macOS apps)
+swift-bridge = { version = "0.1", features = ["async"], optional = true }
+once_cell = "1"
+
 # Docker sandbox
 bollard = "0.18"
 
@@ -117,6 +128,9 @@ security-framework = "3"
 secret-service = { version = "4", features = ["rt-tokio-crypto-rust"] }
 zbus = "4"
 
+[build-dependencies]
+swift-bridge-build = { version = "0.1", optional = true }
+
 [dev-dependencies]
 tokio-test = "0.4"
 tokio-tungstenite = "0.26"
@@ -127,3 +141,4 @@ tempfile = "3"
 [features]
 default = []
 integration = []
+ffi = ["dep:swift-bridge"]

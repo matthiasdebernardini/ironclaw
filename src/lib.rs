@@ -42,6 +42,7 @@ pub mod agent;
 pub mod bootstrap;
 pub mod channels;
 pub mod claude_cli;
+pub mod clawkietalkie;
 pub mod cli;
 pub mod config;
 pub mod context;

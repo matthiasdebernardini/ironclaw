@@ -403,12 +403,57 @@ pub struct ChannelsConfig {
     pub cli: CliConfig,
     pub http: Option<HttpConfig>,
     pub gateway: Option<GatewayConfig>,
+    /// ClawkieTalkie P2P channel configuration.
+    pub clawkietalkie: ClawkieTalkieConfig,
     /// Directory containing WASM channel modules (default: ~/.ironclaw/channels/).
     pub wasm_channels_dir: std::path::PathBuf,
     /// Whether WASM channels are enabled.
     pub wasm_channels_enabled: bool,
     /// Telegram owner user ID. When set, the bot only responds to this user.
     pub telegram_owner_id: Option<i64>,
+}
+
+/// ClawkieTalkie P2P channel configuration.
+#[derive(Debug, Clone)]
+pub struct ClawkieTalkieConfig {
+    /// Whether the P2P channel is enabled.
+    pub enabled: bool,
+    /// Force all traffic through relay (for testing cross-network).
+    pub relay_only: bool,
+    /// Maximum number of concurrent peer connections.
+    pub max_peers: usize,
+    /// Heartbeat send interval in seconds.
+    pub heartbeat_interval: u64,
+    /// Heartbeat timeout in seconds (no activity = connection dead).
+    pub heartbeat_timeout: u64,
+}
+
+impl Default for ClawkieTalkieConfig {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            relay_only: false,
+            max_peers: 5,
+            heartbeat_interval: 10,
+            heartbeat_timeout: 30,
+        }
+    }
+}
+
+impl ClawkieTalkieConfig {
+    fn resolve() -> Result<Self, ConfigError> {
+        Ok(Self {
+            enabled: optional_env("CLAWKIETALKIE_ENABLED")?
+                .map(|s| s.to_lowercase() == "true" || s == "1")
+                .unwrap_or(false),
+            relay_only: optional_env("CLAWKIETALKIE_RELAY_ONLY")?
+                .map(|s| s.to_lowercase() == "true" || s == "1")
+                .unwrap_or(false),
+            max_peers: parse_optional_env("CLAWKIETALKIE_MAX_PEERS", 5)?,
+            heartbeat_interval: parse_optional_env("CLAWKIETALKIE_HEARTBEAT_INTERVAL", 10)?,
+            heartbeat_timeout: parse_optional_env("CLAWKIETALKIE_HEARTBEAT_TIMEOUT", 30)?,
+        })
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -485,6 +530,7 @@ impl ChannelsConfig {
             },
             http,
             gateway,
+            clawkietalkie: ClawkieTalkieConfig::resolve()?,
             wasm_channels_dir: optional_env("WASM_CHANNELS_DIR")?
                 .map(PathBuf::from)
                 .unwrap_or_else(default_channels_dir),

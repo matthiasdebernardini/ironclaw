@@ -300,9 +300,7 @@ fn event_to_payloads(event: &CliEvent) -> Vec<JobEventPayload> {
             payloads
         }
         CliEvent::Result(res) => {
-            let is_error = res
-                .is_error
-                .unwrap_or(false)
+            let is_error = res.is_error.unwrap_or(false)
                 || res
                     .result
                     .as_ref()
@@ -332,11 +330,7 @@ fn event_to_payloads(event: &CliEvent) -> Vec<JobEventPayload> {
 }
 
 fn truncate(s: &str, max_len: usize) -> &str {
-    if s.len() <= max_len {
-        s
-    } else {
-        &s[..max_len]
-    }
+    if s.len() <= max_len { s } else { &s[..max_len] }
 }
 
 #[cfg(test)]

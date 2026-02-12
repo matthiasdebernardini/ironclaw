@@ -669,6 +669,9 @@ async fn main() -> anyhow::Result<()> {
         tools.count()
     );
 
+    // Shared pairing store for channels that use DM pairing
+    let pairing_store = Arc::new(PairingStore::new());
+
     // Initialize channel manager
     let mut channels = ChannelManager::new();
 
@@ -689,8 +692,8 @@ async fn main() -> anyhow::Result<()> {
         match WasmChannelRuntime::new(WasmChannelRuntimeConfig::default()) {
             Ok(runtime) => {
                 let runtime = Arc::new(runtime);
-                let pairing_store = Arc::new(PairingStore::new());
-                let loader = WasmChannelLoader::new(Arc::clone(&runtime), pairing_store);
+                let loader =
+                    WasmChannelLoader::new(Arc::clone(&runtime), Arc::clone(&pairing_store));
 
                 match loader
                     .load_from_dir(&config.channels.wasm_channels_dir)
@@ -972,6 +975,18 @@ async fn main() -> anyhow::Result<()> {
         );
 
         channels.add(Box::new(gw));
+    }
+
+    // Start ClawkieTalkie P2P channel if enabled
+    if config.channels.clawkietalkie.enabled {
+        use ironclaw::clawkietalkie::ClawkieTalkieChannel;
+
+        let ckt = ClawkieTalkieChannel::new(
+            config.channels.clawkietalkie.clone(),
+            Arc::clone(&pairing_store),
+        );
+        channels.add(Box::new(ckt));
+        tracing::info!("ClawkieTalkie P2P channel enabled");
     }
 
     // Create and run the agent

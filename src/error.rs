@@ -123,6 +123,9 @@ pub enum ChannelError {
 
     #[error("Channel health check failed: {name}")]
     HealthCheckFailed { name: String },
+
+    #[error("P2P error: {reason}")]
+    P2P { reason: String },
 }
 
 /// LLM provider errors.
